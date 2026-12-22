@@ -14,6 +14,7 @@ const csp = [
 const config: NextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ["exceljs"],
+  outputFileTracingIncludes: { "/api/certificate": ["./certs/**/*"] },
   async headers() {
     return [{
       source: "/(.*)",

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { StudentState } from "@/lib/exam";
 import { api, clock, dhaka, Digits, Logo } from "../ui";
 import { StudentLogin } from "../login";
+import { Certificates } from "../certificates";
 import { Workspace } from "./workspace";
 
 export default function ExamPage() {
@@ -26,6 +27,7 @@ export default function ExamPage() {
       {auth === "in" && s?.phase === "done" && <div className="stack">
         <h1 style={{ fontSize: "2rem" }}>{s.kind === "auto" ? "Time is up. Your answers were submitted." : "Your examination is submitted."}</h1>
         <p>Thank you, {s.student.name}. We received your paper at {dhaka(s.submittedAt)} (Dhaka time). You can close this page.</p>
+        <Certificates />
         <p className="mute">Your result appears on the results page after the examiners finish marking and publish it.</p>
         <div className="row"><Link className="btn" href="/result">Results page</Link></div>
       </div>}

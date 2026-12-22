@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { studentResult } from "@/lib/student-result";
 import { api, Logo, Organizer, SECTION } from "../ui";
 import { StudentLogin } from "../login";
+import { Certificates } from "../certificates";
 type R = Awaited<ReturnType<typeof studentResult>>;
 
 export default function ResultPage() {
@@ -24,6 +25,7 @@ export default function ResultPage() {
         <div className="stack">{r.parts.map((p) => <div key={p.section}><div className="row between"><span>{SECTION[p.section]}</span><b className="num">{p.score} / {p.max}</b></div><div className="bar" style={{ height: 6, borderRadius: 9, overflow: "hidden", marginTop: 6 }}><i style={{ width: `${(p.score / p.max) * 100}%` }} /></div></div>)}</div>
         {r.feedback.length > 0 && <div className="stack"><h2>Examiner feedback</h2>{r.feedback.map((f) => <div className="card" key={f.pos} style={{ gap: 4 }}><b className="num small">Question {f.pos} · {f.score} / {f.marks}</b><p className="pw">{f.feedback}</p></div>)}</div>}
         <p className="small mute">Participants with equal marks share the same rank.</p></>}
+      <Certificates />
       <div className="row between"><Organizer name={r.organizer} /><button className="btn sm" onClick={async () => { await api("/api/logout", {}); setR(null); setOut(true); }}>Sign out</button></div>
     </div>}
   </main></>;

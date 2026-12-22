@@ -1,4 +1,5 @@
 import { fail, post, requireStudent } from "@/lib/auth";
+import { listCertificates } from "@/lib/certificates";
 import { loadStudent, startAttempt, submit, sync } from "@/lib/exam";
 import { studentResult } from "@/lib/student-result";
 
@@ -14,6 +15,7 @@ export const POST = post(async (b) => {
     case "submit":
       if (Array.isArray(b.answers) || Array.isArray(b.events)) { const r = await sync(id, b); if (r.submitted) return { ok: true }; }
       return submit(id);
+    case "certificates": return listCertificates(id);
     case "result": return studentResult(id);
     default: return fail(400, "Unknown action.");
   }
