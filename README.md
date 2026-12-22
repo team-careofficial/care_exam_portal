@@ -10,10 +10,10 @@ Never commit participants, unique IDs or questions with answers. They live in `s
 
 ## Deploy
 
-1. **Supabase**: create a project (Singapore region is closest to Bangladesh). Open SQL Editor, paste all of `setup-private.sql`, and run it once. It creates the tables, 90 questions, the participants and 3 test accounts.
+1. **Supabase**: create a project. Open SQL Editor, paste all of `setup-private.sql`, and run it once. It creates the tables, 90 questions, the participants and 3 test accounts.
 2. In a new query, run `db/cron.sql`. It submits expired attempts every minute. Without it, they are submitted when anyone next opens the site. The deadline is enforced either way.
 3. **Supabase > Connect > Transaction pooler**: copy the connection string (port 6543) and put your database password in it.
-4. **Vercel**: import this repository. Add two environment variables: `DATABASE_URL` (step 3) and `ADMIN_PASSWORD` (12 characters or more). `vercel.json` already runs the server in Singapore, so create the Supabase project in Singapore too.
+4. **Vercel**: import this repository. Add two environment variables: `DATABASE_URL` (step 3) and `ADMIN_PASSWORD` (12 characters or more). `vercel.json` runs the server in Dublin (`dub1`), next to the live Supabase project (Ireland). Change it if the database moves.
 5. Open `/admin`. The date, times and duration are already set by the SQL file. Change them in Settings if needed.
 6. Rehearse on `/exam?test` with a test account on an iPhone and an Android phone. Then open the participant and choose Reset test account.
 
