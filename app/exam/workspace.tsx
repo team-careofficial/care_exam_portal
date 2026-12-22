@@ -92,9 +92,10 @@ export function Workspace({ s, onEnd, onKicked }: { s: S; onEnd: () => void; onK
       setWarn(known);
     };
     const beat = setInterval(flush, 12_000);
-    let last = false;
+    let last = false; const told = new Set([10, 5, 1].filter((m) => deadline.current - srvNow() < m * 60_000));
     const tick = setInterval(() => {
       const l = deadline.current - srvNow(); setLeft(l);
+      for (const m of [10, 5, 1]) if (l < m * 60_000 && !told.has(m)) { told.add(m); setToast(m === 1 ? "1 minute left. Your answers will be submitted automatically." : `${m} minutes left.`); setTimeout(() => setToast(""), 6000); }
       if (l < 3000 && !last) { last = true; flush(); } // final save while the server still accepts it
       if (l > 5000) last = false;
       if (l <= -400) flush();
@@ -118,8 +119,8 @@ export function Workspace({ s, onEnd, onKicked }: { s: S; onEnd: () => void; onK
   return <div className="ex">
     <header className="exbar"><div className="in">
       <div className="who small"><b>{s.student.name}</b><span className="mute num">{s.student.id}</span></div>
-      <div className="right"><div className={"timer num" + (left < 300_000 ? " low" : "")} role="timer" aria-label="Time left"><Digits t={clock(left)} /></div>
-        <span className="small" role="status" style={{ color: net === "offline" ? "var(--bad)" : "var(--mute)" }}>{net === "offline" ? "Offline. Answers kept on this device" : net === "saving" ? "Saving…" : savedAt ? "All answers saved" : "Connected"}</span></div>
+      <div className="right"><div className={"timer num" + (left < 300_000 ? " low" : "") + (left < 60_000 ? " last" : "")} role="timer" aria-label="Time left"><Digits t={clock(left)} /></div>
+        <span role="status" className={"small " + (net === "offline" ? "off" : "mute")}>{net === "offline" ? "Offline. Answers kept on this device" : net === "saving" ? "Saving…" : savedAt ? "All answers saved" : "Connected"}</span></div>
     </div><div className="bar" role="progressbar" aria-label="Answered" aria-valuenow={done} aria-valuemax={n}><i style={{ width: `${(done / n) * 100}%` }} /></div></header>
 
     <main className="exmain"><section className="q stack">

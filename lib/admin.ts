@@ -138,7 +138,7 @@ export const actions: Record<string, H> = {
   async addParticipant(b, actor) {
     const sid = str(b.studentId, 30, "Student ID", true).toUpperCase(), name = str(b.name, 120, "Name", true), email = str(b.email, 200, "Email");
     if (!/^[A-Z0-9-]+$/.test(sid)) fail(400, "Student ID can use only letters, numbers and dashes.");
-    const code = newCode();
+    const code = newCode(sid);
     const r = await sql`insert into participants (student_id, name, email, code_hash) values (${sid}, ${name}, ${email}, ${hashCode(code)}) on conflict do nothing returning id`;
     if (!r.length) fail(409, "This Student ID already exists.");
     await log(actor, "Participant added", { student: sid });
@@ -156,11 +156,14 @@ export const actions: Record<string, H> = {
     await log(actor, "Participant removed", { student: r[0].student_id });
   },
   async newAccessCode(b, actor) {
-    const id = num(b.id, 1, 1e9, "Participant"), code = newCode();
+    const id = num(b.id, 1, 1e9, "Participant");
+    const [s] = await sql`select student_id from participants where id = ${id}`;
+    if (!s) fail(404, "Participant not found.");
+    const code = newCode(s.student_id);
     const [p] = await sql`update participants set code_hash = ${hashCode(code)} where id = ${id} returning student_id`;
     if (!p) fail(404, "Participant not found.");
     await sql`delete from sessions where participant_id = ${id}`;
-    await log(actor, "New access code created", { student: p.student_id });
+    await log(actor, "New unique ID created", { student: p.student_id });
     return { code, studentId: p.student_id };
   },
 

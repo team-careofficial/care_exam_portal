@@ -13,22 +13,20 @@ export const fail = (status: number, message: string): never => { throw new ApiE
 
 export function hashCode(code: string) {
   const salt = randomBytes(12).toString("hex");
-  return `${salt}:${scryptSync(code, salt, 32).toString("hex")}`;
+  return `${salt}:${scryptSync(cleanCode(code), salt, 32).toString("hex")}`;
 }
 export function checkCode(code: string, stored: string) {
   const [salt, h] = stored.split(":");
   const a = scryptSync(code, salt, 32), b = Buffer.from(h ?? "", "hex");
   return a.length === b.length && timingSafeEqual(a, b);
 }
-export function newCode() {
+/** Unique ID = Student ID + 4 secret characters, e.g. 26XX001-K7PQ. */
+export function newCode(studentId: string) {
   const abc = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-  const s = Array.from({ length: 8 }, () => abc[randomInt(abc.length)]).join("");
-  return s.slice(0, 4) + "-" + s.slice(4);
+  return studentId + "-" + Array.from({ length: 4 }, () => abc[randomInt(abc.length)]).join("");
 }
-export const cleanCode = (c: string) => {
-  const s = c.toUpperCase().replace(/[^A-Z0-9]/g, "");
-  return s.slice(0, 4) + "-" + s.slice(4);
-};
+/** Spaces, dashes and small letters do not matter when a student types it. */
+export const cleanCode = (c: string) => c.toUpperCase().replace(/[^A-Z0-9]/g, "");
 export const samePassword = (a: string, b: string) =>
   timingSafeEqual(createHash("sha256").update(a).digest(), createHash("sha256").update(b).digest());
 

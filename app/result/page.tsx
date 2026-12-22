@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import type { studentResult } from "@/lib/student-result";
-import { api, Logo, Organizer, SECTION, ThemeButton } from "../ui";
+import { api, Logo, Organizer, SECTION } from "../ui";
 import { StudentLogin } from "../login";
 type R = Awaited<ReturnType<typeof studentResult>>;
 
@@ -10,7 +10,7 @@ export default function ResultPage() {
   const [r, setR] = useState<R | null>(null), [out, setOut] = useState(false), [err, setErr] = useState("");
   const load = useCallback(async () => { try { setR(await api("/api/exam", { action: "result" })); setOut(false); } catch (e: any) { if (e.status === 401) setOut(true); else setErr(e.message); } }, []);
   useEffect(() => { load(); }, [load]);
-  return <><header className="wrap top"><Link href="/" aria-label="Home"><Logo /></Link><ThemeButton /></header><main className="narrow">
+  return <><header className="wrap top"><Link href="/" aria-label="Home"><Logo /></Link></header><main className="narrow">
     {err && <p className="msg bad">{err}</p>}{!r && !out && !err && <p className="mute">Loading…</p>}
     {out && <StudentLogin onDone={load} />}
     {r && !out && <div className="stack" style={{ gap: 28 }}>

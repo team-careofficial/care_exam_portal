@@ -8,7 +8,7 @@ import { scryptSync, randomUUID } from "node:crypto";
 const DB = process.env.DATABASE_URL ?? "", BASE = process.env.BASE_URL ?? "http://localhost:3000";
 if (!/@(localhost|127\.0\.0\.1)[:/]/.test(DB)) throw new Error("Tests run only against a local database.");
 const sql = postgres(DB, { onnotice() {} });
-const hash = (c) => "ab12:" + scryptSync(c, "ab12", 32).toString("hex");
+const hash = (c) => "ab12:" + scryptSync(c.replace(/\W/g, ""), "ab12", 32).toString("hex");
 const N = 22, CODE = "TSTA-BCDE", H = hash(CODE), ids = Array.from({ length: N }, (_, i) => `ZZ${String(i + 1).padStart(3, "0")}`);
 
 class Client {
@@ -49,8 +49,13 @@ test("sign-in: wrong code refused, cross-site blocked, brute force limited", asy
   assert.equal((await c.login(ids[0], "AAAA-AAAA")).status, 401);
   assert.equal((await c.login("NOBODY")).status, 401);
   assert.equal((await c.call("/api/login", { studentId: ids[0], code: CODE }, { Origin: "https://evil.example" })).status, 403);
-  for (let i = 0; i < 10; i++) await c.login("BRUTE1", "AAAA-AAA" + "ABCDEFGHJK"[i]);
+  for (let i = 0; i < 12; i++) await c.login("BRUTE1", "AAAA-AAA" + "ABCDEFGHJKLM"[i]);
   assert.equal((await c.login("BRUTE1")).status, 429);
+  const { names } = (await c.call("/api/names", {})).j; const n = names.find((x) => x.name === "Demo " + ids[1]);
+  assert.deepEqual(Object.keys(n).sort(), ["id", "name"]); // no student ID or email in the public list
+  assert.equal((await c.call("/api/login", { participant: n.id, code: ids[1] })).status, 400);
+  assert.equal((await c.call("/api/login", { participant: n.id, code: "tsta bcde" })).status, 200);
+  await c.call("/api/logout", {});
   assert.equal((await new Client().login("' or 1=1 --")).status, 401);
 });
 

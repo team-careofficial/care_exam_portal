@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { api, Logo, ThemeButton } from "../ui";
+import { api, Logo } from "../ui";
 import { Activity, Audit, Grading, Overview, Participants, Questions, Results, Settings, type Data } from "./tabs";
 import { Detail } from "./detail";
 
@@ -15,7 +15,7 @@ export default function Admin() {
   }, [test]);
   useEffect(() => { load(); const id = setInterval(() => { if (document.visibilityState === "visible") load(); }, 6000); return () => clearInterval(id); }, [load]);
 
-  if (out) return <><header className="wrap top"><Logo /><ThemeButton /></header><main className="narrow"><AdminLogin onDone={load} /></main></>;
+  if (out) return <><header className="wrap top"><Logo /></header><main className="narrow"><AdminLogin onDone={load} /></main></>;
   if (!d) return <main className="narrow"><p className={err ? "msg bad" : "mute"}>{err || "Loading…"}</p></main>;
   const p = { d, reload: load, open: setOpen, test };
   return <div className="adm">
@@ -24,7 +24,7 @@ export default function Admin() {
     <main className="admmain">
       {err && <p className="msg bad">Connection problem: {err}</p>}
       <div className="row between"><h1 style={{ fontSize: "1.7rem" }}>{open != null ? "Participant" : tab}</h1><div className="row">
-        {["Overview", "Participants", "Grading", "Activity"].includes(tab) && open == null && <label className="row small" style={{ cursor: "pointer" }}><input type="checkbox" checked={test} onChange={(e) => setTest(e.target.checked)} /> Test accounts</label>}<ThemeButton /></div></div>
+        {["Overview", "Participants", "Grading", "Activity"].includes(tab) && open == null && <label className="row small" style={{ cursor: "pointer" }}><input type="checkbox" checked={test} onChange={(e) => setTest(e.target.checked)} /> Test accounts</label>}</div></div>
       {open != null ? <Detail id={open} back={() => setOpen(null)} reload={load} exam={d.exam} />
         : tab === "Overview" ? <Overview {...p} /> : tab === "Participants" ? <Participants {...p} /> : tab === "Grading" ? <Grading {...p} /> : tab === "Results" ? <Results {...p} />
           : tab === "Questions" ? <Questions {...p} /> : tab === "Activity" ? <Activity {...p} /> : tab === "Settings" ? <Settings {...p} /> : <Audit />}

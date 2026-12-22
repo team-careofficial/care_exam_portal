@@ -11,7 +11,7 @@ export function Detail({ id, back, reload, exam }: { id: number; back: () => voi
   const r = d.row, go = async (b: object) => { const x = await act({ id, ...b }, setErr); if (x) { setDlg(null); await load(); reload(); } return x; };
   return <>
     <div className="row"><button className="btn sm" onClick={back}>← Back</button>{r.attemptId && <a className="btn sm" target="_blank" href={`/admin/print?id=${id}`}>Print / PDF</a>}
-      <button className="btn sm" onClick={() => setDlg("edit")}>Edit details</button><button className="btn sm" onClick={() => setDlg("code")}>New access code</button>
+      <button className="btn sm" onClick={() => setDlg("edit")}>Edit details</button><button className="btn sm" onClick={() => setDlg("code")}>New unique ID</button>
       {r.attemptId && <button className="btn sm" onClick={() => setDlg("time")}>{r.submittedAt ? "Reopen with extra time" : "Give extra time"}</button>}{r.status === "Active" && <button className="btn sm bad" onClick={() => setDlg("end")}>End attempt</button>}
       {r.studentId.startsWith("TEST") && r.attemptId && <button className="btn sm" onClick={() => go({ action: "resetTest" })}>Reset test account</button>}{!r.attemptId && !r.studentId.startsWith("TEST") && <button className="btn sm bad" onClick={() => setDlg("remove")}>Remove</button>}</div>
     {err && !dlg && <p className="msg bad">{err}</p>}
@@ -31,13 +31,13 @@ export function Detail({ id, back, reload, exam }: { id: number; back: () => voi
         {a.section === "mcq" ? <div className="stack" style={{ gap: 6 }}>{a.options.map((o: string, i: number) => <p key={i} className={i === a.correct ? "msg ok" : i === a.choice ? "msg bad" : "ans"}>{o}{i === a.choice ? " (chosen)" : ""}{i === a.correct ? " ✓" : ""}</p>)}{a.choice == null && <p className="mute">Not answered</p>}</div>
           : !a.answer.trim() ? <p className="mute">Not answered</p> : <><Rubric q={a} />{r.submittedAt && !exam.published_at ? <Marker a={a} attemptId={r.attemptId} onSaved={() => { load(); reload(); }} /> : <p className="ans pw">{a.answer}</p>}</>}</section>)}
     </>}
-    {dlg && <Modal title={({ edit: "Edit details", code: "Create a new access code?", time: r.submittedAt ? "Reopen this attempt" : "Give extra time", end: "End this attempt now?", remove: "Remove participant?" } as any)[dlg]} onClose={() => setDlg(null)}><form className="stack" onSubmit={async (e) => { e.preventDefault(); const v = Object.fromEntries(new FormData(e.currentTarget));
+    {dlg && <Modal title={({ edit: "Edit details", code: "Create a new unique ID?", time: r.submittedAt ? "Reopen this attempt" : "Give extra time", end: "End this attempt now?", remove: "Remove participant?" } as any)[dlg]} onClose={() => setDlg(null)}><form className="stack" onSubmit={async (e) => { e.preventDefault(); const v = Object.fromEntries(new FormData(e.currentTarget));
       if (dlg === "code") { const x = await go({ action: "newAccessCode" }); if (x) setCode(x); } else if (dlg === "remove") { if (await go2()) back(); } else await go({ action: { edit: "editParticipant", time: "giveTime", end: "endAttempt" }[dlg], ...v });
       async function go2() { const x = await act({ id, action: "removeParticipant" }, setErr); if (x) reload(); return x; } }}>
       {dlg === "edit" && <><label className="f">Full name<input name="name" defaultValue={r.name} required /></label><label className="f">Email<input name="email" defaultValue={r.email} /></label></>}
-      {dlg === "code" && <p>The old code stops working, and the student is signed out.</p>}{dlg === "remove" && <p>{r.name} will no longer be able to sign in.</p>}
+      {dlg === "code" && <p>The old unique ID stops working, and the student is signed out.</p>}{dlg === "remove" && <p>{r.name} will no longer be able to sign in.</p>}
       {dlg === "time" && <><p>Use this for a real problem, such as a power cut. It is written to the audit log.</p><label className="f">Minutes<input name="minutes" type="number" min={1} max={120} defaultValue={5} required /></label></>}{(dlg === "time" || dlg === "end") && <label className="f">Reason<input name="reason" required /></label>}
-      {err && <p className="msg bad">{err}</p>}<div className="row"><button type="button" className="btn" onClick={() => setDlg(null)}>Cancel</button><button className="btn pri">{dlg === "end" ? "End attempt" : dlg === "remove" ? "Remove" : dlg === "code" ? "Create code" : "Save"}</button></div></form></Modal>}
+      {err && <p className="msg bad">{err}</p>}<div className="row"><button type="button" className="btn" onClick={() => setDlg(null)}>Cancel</button><button className="btn pri">{dlg === "end" ? "End attempt" : dlg === "remove" ? "Remove" : dlg === "code" ? "Create unique ID" : "Save"}</button></div></form></Modal>}
     {code && <CodeBox c={code} close={() => setCode(null)} />}
   </>;
 }

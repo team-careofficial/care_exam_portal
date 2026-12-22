@@ -17,7 +17,7 @@ export function Status({ exam }: { exam: E }) {
   const left = Math.max(0, Math.ceil(((st === "Upcoming" ? o ?? now : c!) - now) / 1000));
   const d = Math.floor(left / 86400), p = (n: number) => String(n).padStart(2, "0");
   const t = `${d ? d + "d " : ""}${p(Math.floor((left % 86400) / 3600))}:${p(Math.floor((left % 3600) / 60))}:${p(left % 60)}`;
-  return <div className="panel stack">
+  return <div className="panel navy stack">
     <div><span className={"tag " + (st === "Live" ? "ok" : st === "Upcoming" ? "brand" : "")}>{st}</span></div>
     {st === "Upcoming" && (o ? <div><p className="mute">Opens in</p><p className="count num" ><Digits t={t} /></p></div> : <p className="count">Date to be announced</p>)}
     {st === "Live" && <div><p className="mute">Closes in</p><p className="count num" ><Digits t={t} /></p></div>}

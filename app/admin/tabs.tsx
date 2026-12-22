@@ -39,7 +39,7 @@ export function Participants({ d, open, reload, test }: P) {
     {code && <CodeBox c={code} close={() => setCode(null)} />}
   </>;
 }
-export const CodeBox = ({ c, close }: { c: { studentId: string; code: string }; close: () => void }) => <Modal title="Access code"><p>Send this to {c.studentId}. It is shown only once.</p><p className="count num" style={{ userSelect: "all" }}>{c.code}</p><button className="btn pri" onClick={close}>I have saved it</button></Modal>;
+export const CodeBox = ({ c, close }: { c: { studentId: string; code: string }; close: () => void }) => <Modal title="Unique ID"><p>Send this to {c.studentId}. It is shown only once.</p><p className="count" style={{ userSelect: "all", fontSize: "1.6rem" }}>{c.code}</p><button className="btn pri" onClick={close}>I have saved it</button></Modal>;
 
 type G = { attempt_id: string; pos: number; question_id: number; slot: number; variant: string; section: string; topic: string; marks: number; prompt: string; code: string | null; model_answer: string; rubric: string | null; answer: string; score: number | null; feedback: string; graded_by: string | null; student_id: string };
 export function Marker({ a, attemptId, onSaved, who }: { a: { pos: number; marks: number; answer: string; score: number | null; feedback: string }; attemptId: string; onSaved: (score: number, feedback: string) => void; who?: string }) {

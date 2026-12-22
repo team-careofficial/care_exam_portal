@@ -6,7 +6,7 @@ Next.js, TypeScript and PostgreSQL (Supabase). Students and administrators never
 
 ## Private files
 
-Never commit participants, access codes or questions with answers. They live in `setup-private.sql` and the access-code sheet, which are delivered separately. `.gitignore` blocks these names. Keep the repository private anyway.
+Never commit participants, unique IDs or questions with answers. They live in `setup-private.sql` and the unique-ID sheet, which are delivered separately. `.gitignore` blocks these names. Keep the repository private anyway.
 
 ## Deploy
 
@@ -14,14 +14,14 @@ Never commit participants, access codes or questions with answers. They live in 
 2. In a new query, run `db/cron.sql`. It submits expired attempts every minute. Without it, they are submitted when anyone next opens the site. The deadline is enforced either way.
 3. **Supabase > Connect > Transaction pooler**: copy the connection string (port 6543) and put your database password in it.
 4. **Vercel**: import this repository. Add two environment variables: `DATABASE_URL` (step 3) and `ADMIN_PASSWORD` (12 characters or more). `vercel.json` already runs the server in Singapore, so create the Supabase project in Singapore too.
-5. Open `/admin`, then Settings, and set the date, times and support contact.
-6. Rehearse with TEST-01 on an iPhone and an Android phone. Then open the participant and choose Reset test account.
+5. Open `/admin`. The date, times and duration are already set by the SQL file. Change them in Settings if needed.
+6. Rehearse on `/exam?test` with a test account on an iPhone and an Android phone. Then open the participant and choose Reset test account.
 
 ## Examination day
 
 - Overview shows who is writing, and when each browser last sent a signal.
 - Power or internet failure: open the participant, then Give extra time. If the paper was already submitted, this reopens it.
-- Lost code: open the participant, then New access code.
+- Lost unique ID: open the participant, then New unique ID.
 - After closing: Grading, then check flagged participants, then Results > Publish.
 - Backup: download Full result sheet and Activity log from Results. The free Supabase plan may not include backups you can restore.
 
