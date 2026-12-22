@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import type { StudentState } from "@/lib/exam";
-import { api, clock, dhaka, Digits, Logo } from "../ui";
+import { api, clock, Credit, dhaka, Digits, Logo } from "../ui";
 import { StudentLogin } from "../login";
 import { Certificates } from "../certificates";
 import { Workspace } from "./workspace";
@@ -31,6 +31,7 @@ export default function ExamPage() {
         <p className="mute">Your result appears on the results page after the examiners finish marking and publish it.</p>
         <div className="row"><Link className="btn" href="/result">Results page</Link></div>
       </div>}
+      <div style={{ marginTop: 48 }}><Credit /></div>
     </main></>;
 }
 

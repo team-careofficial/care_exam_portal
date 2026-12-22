@@ -9,6 +9,7 @@ export async function api<T = any>(url: string, body: object): Promise<T> {
 }
 export const Logo = () => <img className="care" src="/care.png" alt="Team C.A.R.E" />;
 export const Organizer = ({ name }: { name: string }) => <div className="org"><img src="/science-spark.png" alt="" /><span>Organized by<b>{name}</b></span></div>;
+export const Credit = () => <p className="small mute" style={{ textAlign: "center" }}>Developed by <b>Debojit Saha Jit</b><br />Software Lead, Team C.A.R.E</p>;
 export function Modal({ title, children, onClose }: { title: string; children: React.ReactNode; onClose?: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {

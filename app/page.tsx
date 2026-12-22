@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { publicExam } from "@/lib/exam";
-import { Logo, Organizer } from "./ui";
+import { Credit, Logo, Organizer } from "./ui";
 import { Status } from "./status";
 
 const f = (t: string | null, o: Intl.DateTimeFormatOptions) => (t ? new Date(t).toLocaleString("en-GB", { timeZone: "Asia/Dhaka", hour12: true, ...o }) : null);
@@ -42,5 +42,6 @@ export default async function Home() {
       </section>
     </main>
     <footer className="foot row between small mute"><span>{e.support ? `Need help? ${e.support}` : "Need help? Contact your course instructor."}</span><span className="row"><Link href="/result">Results</Link><Link href="/admin">Administrator</Link></span></footer>
+    <div style={{ paddingBottom: 32 }}><Credit /></div>
   </div>;
 }

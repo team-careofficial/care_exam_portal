@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import type { studentResult } from "@/lib/student-result";
-import { api, Logo, Organizer, SECTION } from "../ui";
+import { api, Credit, Logo, Organizer, SECTION } from "../ui";
 import { StudentLogin } from "../login";
 import { Certificates } from "../certificates";
 type R = Awaited<ReturnType<typeof studentResult>>;
@@ -28,5 +28,6 @@ export default function ResultPage() {
       <Certificates />
       <div className="row between"><Organizer name={r.organizer} /><button className="btn sm" onClick={async () => { await api("/api/logout", {}); setR(null); setOut(true); }}>Sign out</button></div>
     </div>}
+    <div style={{ marginTop: 48 }}><Credit /></div>
   </main></>;
 }
