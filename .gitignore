@@ -1,0 +1,11 @@
+node_modules
+.next
+.env*
+!.env.example
+next-env.d.ts
+*.tsbuildinfo
+# never commit participants, access codes or the answer key
+private/
+*private*.sql
+*.xlsx
+*.csv

@@ -1,0 +1,1 @@
+export const EVENT: Record<string, string> = { page_exit: "Left the page", focus_loss: "Lost window focus", refresh: "Refreshed the page", offline: "Connection interrupted", heartbeat_gap: "No signal from the browser", fullscreen_exit: "Left fullscreen", copy: "Copy attempt", cut: "Cut attempt", paste: "Paste attempt", duplicate_session: "Signed in on another device" };
