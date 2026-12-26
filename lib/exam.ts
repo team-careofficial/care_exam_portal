@@ -4,7 +4,7 @@ import { fail } from "./auth";
 
 export type Exam = {
   title: string; organizer: string; opens_at: Date | null; closes_at: Date | null; duration_min: number;
-  strong_at: number; flag_at: number; cancel_at: number; publish_at: Date | null; support: string; show_feedback: boolean; published_at: Date | null;
+  strong_at: number; flag_at: number; cancel_at: number; publish_at: Date | null; winners: string[] | null; support: string; show_feedback: boolean; published_at: Date | null;
 };
 export const getExam = async (tx: Tx = sql) => (await tx<Exam[]>`select * from exam`)[0];
 
@@ -22,7 +22,7 @@ export async function publicExam() {
     title: e.title, organizer: e.organizer, support: e.support, duration: e.duration_min,
     opensAt: e.opens_at?.toISOString() ?? null, closesAt: e.closes_at?.toISOString() ?? null,
     lastStart: lastStart(e)?.toISOString() ?? null, published: !!e.published_at,
-    cancelAt: e.cancel_at, resultsAt: e.publish_at?.toISOString() ?? null,
+    cancelAt: e.cancel_at, resultsAt: e.publish_at?.toISOString() ?? null, winners: e.winners,
     questions: t.n as number, marks: t.marks as number, now: Date.now(),
   };
 }

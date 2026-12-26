@@ -6,9 +6,28 @@ import { Status } from "./status";
 
 const f = (t: string | null, o: Intl.DateTimeFormatOptions) => (t ? new Date(t).toLocaleString("en-GB", { timeZone: "Asia/Dhaka", hour12: true, ...o }) : null);
 
+const PLACE = ["1st place", "2nd place", "3rd place"], METAL = ["#f5be3c", "#d3dbea", "#e39a68"];
+function Winners({ title, organizer, names, support }: { title: string; organizer: string; names: string[]; support: string }) {
+  return <div className="wrap">
+    <header className="top"><Logo /><div className="row"><Organizer name={organizer} /></div></header>
+    <main>
+      <section className="hero">
+        <div><h1>{title}</h1><p className="lead">The examination is over. Congratulations to our winners, and thank you to everyone who took part.</p></div>
+        <div className="panel navy"><h2>Winners</h2><ol className="win">
+          {names.map((n, i) => <li key={n}><i aria-hidden style={{ background: METAL[i] }}>{i + 1}</i><div><p style={{ color: METAL[i] }}>{PLACE[i]}</p><b>{n}</b></div></li>)}
+        </ol></div>
+      </section>
+      <section className="panel row between" style={{ marginBottom: 72 }}><div><h2>Your certificates</h2><p className="mute" style={{ marginTop: 6 }}>If you took the examination, sign in with your Unique ID to download them.</p></div><Link className="btn pri" href="/result">Get certificates</Link></section>
+    </main>
+    <footer className="foot row between small mute"><span>{support ? `Need help? ${support}` : "Need help? Contact your course instructor."}</span><span className="row"><Link href="/admin">Administrator</Link></span></footer>
+    <div style={{ paddingBottom: 32 }}><Credit /></div>
+  </div>;
+}
+
 export default async function Home() {
   await connection();
   const e = await publicExam();
+  if (e.winners?.length) return <Winners title={e.title} organizer={e.organizer} names={e.winners} support={e.support} />;
   const t: Intl.DateTimeFormatOptions = { hour: "numeric", minute: "2-digit" };
   return <div className="wrap">
     <header className="top"><Logo /><div className="row"><Organizer name={e.organizer} /></div></header>

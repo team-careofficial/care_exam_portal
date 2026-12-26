@@ -25,6 +25,10 @@ Never commit participants, unique IDs or questions with answers. They live in `s
 - After closing: Grading, then check flagged participants, then Results > Publish.
 - Backup: download Full result sheet and Activity log from Results. The free Supabase plan may not include backups you can restore.
 
+## After the event
+
+Run `db/winners.sql`, then set `exam.winners` to the names in order. The home page shows the winners, and `/exam` closes. Certificates stay on `/result`.
+
 ## How it works
 
 - **Sets**: 30 slots, each with 3 versions of equal topic, difficulty and marks. A student gets one version per slot. The server picks the set that overlaps least with earlier sets. Question and option order are saved with the attempt.

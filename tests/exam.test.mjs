@@ -24,7 +24,7 @@ class Client {
   ad(b) { return this.call("/api/admin", b); }
 }
 const admin = new Client(), st = ids.map(() => new Client()), states = [];
-const windowOpen = (from = -60, to = 600) => sql`update exam set opens_at = now() + make_interval(mins => ${from}), closes_at = now() + make_interval(mins => ${to}), duration_min = 30, published_at = null, strong_at = 2, flag_at = 3, cancel_at = 0, publish_at = null`;
+const windowOpen = (from = -60, to = 600) => sql`update exam set opens_at = now() + make_interval(mins => ${from}), closes_at = now() + make_interval(mins => ${to}), duration_min = 30, published_at = null, strong_at = 2, flag_at = 3, cancel_at = 0, publish_at = null, winners = null`;
 let saved, hidden;
 
 before(async () => {

@@ -16,7 +16,7 @@ export default function ResultPage() {
     {out && <StudentLogin onDone={load} />}
     {r && !out && <div className="stack" style={{ gap: 28 }}>
       <div><p className="mute">{r.title}</p><h1 style={{ fontSize: "2rem", marginTop: 4 }}>{r.student.name}</h1><p className="num mute">{r.student.id}</p></div>
-      {r.state === "waiting" && <p className="msg">Results are not published yet. Please check again later.</p>}
+      {r.state === "waiting" && <p className="msg">{r.winners ? <>The winners are announced on the <Link href="/">home page</Link>. You can download your certificates here.</> : "Results are not published yet. Please check again later."}</p>}
       {r.state === "absent" && <p className="msg">You did not take this examination.</p>}
       {r.state === "withheld" && <p className="msg warn">Your result is being held for review. Please contact the organizer.</p>}
       {r.state === "disqualified" && <p className="msg bad">This attempt was cancelled or disqualified, so it has no result. Please contact the organizer for the reason and to respond.</p>}

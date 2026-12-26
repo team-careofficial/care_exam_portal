@@ -5,7 +5,7 @@ import { allRows } from "./results";
 export async function studentResult(participantId: number) {
   const e = await getExam();
   const [p] = await sql`select student_id, name, is_test from participants where id = ${participantId}`;
-  const base = { student: { id: p.student_id as string, name: p.name as string }, title: e.title, organizer: e.organizer };
+  const base = { student: { id: p.student_id as string, name: p.name as string }, title: e.title, organizer: e.organizer, winners: !!e.winners };
   if (!e.published_at) return { ...base, state: "waiting" as const };
   const rows = await allRows(p.is_test);
   const r = rows.find((x) => x.id === participantId)!;

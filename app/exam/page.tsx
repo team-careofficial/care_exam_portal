@@ -7,12 +7,14 @@ import { StudentLogin } from "../login";
 import { Certificates } from "../certificates";
 import { Workspace } from "./workspace";
 
+const Closed = () => <div className="stack"><h1 style={{ fontSize: "2rem" }}>The examination is closed.</h1><p>No one can start now. The winners are on the home page.</p><div className="row"><Link className="btn pri" href="/">See the winners</Link><Link className="btn" href="/result">Get certificates</Link></div></div>;
+
 export default function ExamPage() {
-  const [s, setS] = useState<StudentState | null>(null), [auth, setAuth] = useState<"load" | "out" | "in">("load"), [note, setNote] = useState(""), [err, setErr] = useState("");
+  const [s, setS] = useState<StudentState | null>(null), [auth, setAuth] = useState<"load" | "out" | "in">("load"), [note, setNote] = useState(""), [err, setErr] = useState(""), [over, setOver] = useState(false);
   const load = useCallback(async () => {
     setErr("");
     try { setS(await api("/api/exam", { action: "state" })); setAuth("in"); }
-    catch (e: any) { if (e.status === 401) setAuth("out"); else setErr(e.message || "Cannot reach the server."); }
+    catch (e: any) { if (e.status === 401) { const x = await api("/api/names", { test: new URLSearchParams(location.search).has("test") }).catch(() => null); setOver(!!x?.over); setAuth("out"); } else setErr(e.message || "Cannot reach the server."); }
   }, []);
   useEffect(() => { load(); }, [load]);
   const kicked = useCallback((m: string) => { setNote(m); setS(null); setAuth("out"); }, []);
@@ -22,8 +24,10 @@ export default function ExamPage() {
     <main className="narrow">
       {err && <div className="stack"><p className="msg bad" role="alert">{err}</p><button className="btn" onClick={load}>Try again</button></div>}
       {!err && auth === "load" && <p className="mute">Loading…</p>}
-      {auth === "out" && <StudentLogin note={note} onDone={() => { setNote(""); load(); }} />}
-      {auth === "in" && s?.phase === "ready" && <Ready s={s} onStart={setS} onLogout={async () => { await api("/api/logout", {}); setAuth("out"); }} />}
+      {auth === "out" && over && <Closed />}
+      {auth === "out" && !over && <StudentLogin note={note} onDone={() => { setNote(""); load(); }} />}
+      {auth === "in" && s?.phase === "ready" && !s.student.test && s.exam.winners && <Closed />}
+      {auth === "in" && s?.phase === "ready" && (s.student.test || !s.exam.winners) && <Ready s={s} onStart={setS} onLogout={async () => { await api("/api/logout", {}); setAuth("out"); }} />}
       {auth === "in" && s?.phase === "done" && s.kind === "cancelled" && <div className="stack">
         <h1 style={{ fontSize: "2rem" }}>Your examination was cancelled.</h1>
         <p className="msg bad bn" lang="bn">পরীক্ষার পেজ থেকে {bn(s.exam.cancelAt)} বার বের হওয়ায় আপনার পরীক্ষা বাতিল হয়েছে ({dhaka(s.submittedAt)})।</p>
