@@ -24,7 +24,7 @@ class Client {
   ad(b) { return this.call("/api/admin", b); }
 }
 const admin = new Client(), st = ids.map(() => new Client()), states = [];
-const windowOpen = (from = -60, to = 600) => sql`update exam set opens_at = now() + make_interval(mins => ${from}), closes_at = now() + make_interval(mins => ${to}), duration_min = 30, published_at = null, strong_at = 2, flag_at = 3`;
+const windowOpen = (from = -60, to = 600) => sql`update exam set opens_at = now() + make_interval(mins => ${from}), closes_at = now() + make_interval(mins => ${to}), duration_min = 30, published_at = null, strong_at = 2, flag_at = 3, cancel_at = 0, publish_at = null`;
 let saved, hidden;
 
 before(async () => {
@@ -117,7 +117,7 @@ test("page exits: open and closed events merge, single exit stays visible, times
   await sql`update attempts set started_at = started_at - interval '5 minutes' where id = ${a}`;
   const ev = (x) => c.ex({ action: "sync", attemptId: a, q: 3, events: [x] });
   const e = { id, type: "page_exit", source: "visibilitychange", departed: now - 43000, returned: null, q: 3 };
-  assert.equal((await ev(e)).j.exits, 1);
+  assert.equal((await ev(e)).j.exits, 0); // still open: it may be a refresh
   await ev({ ...e, returned: now - 1000 }); await ev({ ...e, returned: now - 1000 });
   await ev({ ...e, id: randomUUID(), type: "hacked" });
   const [r] = await sql`select * from attempt_stats where attempt_id = ${a}`;
@@ -210,4 +210,42 @@ test("extra time reopens an attempt and is audited; exports work", async () => {
   for (const k of ["merit", "results", "attendance", "integrity", "flagged", "activity", "questions"]) for (const f of ["xlsx", "csv"]) {
     const r = await fetch(`${BASE}/api/export?kind=${k}&format=${f}`, { headers: { Cookie: `care_a=${admin.jar.care_a}` } }); assert.equal(r.status, 200, k); assert.ok((await r.arrayBuffer()).byteLength > 50);
   }
+});
+
+test("three page exits cancel the attempt; a refresh and an open exit do not; an administrator can reopen it", async () => {
+  await sql`delete from attempts`; await windowOpen(); await sql`update exam set cancel_at = 3`;
+  const c = st[7], a = (await c.ex({ action: "start", agree: true })).j.attemptId;
+  await sql`update attempts set started_at = now() - interval '9 minutes' where id = ${a}`;
+  const now = Date.now(), ev = (type, dep, ret, id = randomUUID()) => c.ex({ action: "sync", attemptId: a, q: 2, answers: [], events: [{ id, type, source: "visibilitychange", departed: dep, returned: ret, q: 2 }] });
+  await c.ex({ action: "sync", attemptId: a, answers: [{ pos: 1, v: 1, f: false, seq: 5 }] });
+  assert.equal((await ev("page_exit", now - 400000, now - 390000)).j.exits, 1);
+  assert.equal((await ev("page_exit", now - 300000, now - 299000)).j.exits, 2);
+  await ev("focus_loss", now - 200000, now - 190000);
+  const rf = randomUUID(); await ev("page_exit", now - 5000, null, rf); // unloading page: not counted yet
+  let r = await ev("refresh", now - 5000, now - 2000, rf); assert.equal(r.j.exits, 2); assert.equal(r.j.submitted, false);
+  r = await ev("page_exit", now - 1500, now - 500); assert.equal(r.j.submitted, true);
+  let s = (await c.ex({ action: "state" })).j; assert.equal(s.phase, "done"); assert.equal(s.kind, "cancelled");
+  assert.equal((await c.ex({ action: "start", agree: true })).j.phase, "done");
+  const [x] = await sql`select review_status, (select count(*)::int from attempt_questions where attempt_id = a.id and seq = 5) as kept from attempts a where id = ${a}`;
+  assert.equal(x.review_status, "disqualified"); assert.equal(x.kept, 1);
+  const [p] = await sql`select id from participants where student_id = ${ids[7]}`;
+  assert.equal((await admin.ad({ action: "giveTime", id: p.id, minutes: 20, reason: "Phone call" })).status, 200);
+  s = (await c.ex({ action: "state" })).j; assert.equal(s.phase, "active"); assert.equal(s.exits, 0);
+  assert.equal((await ev("page_exit", Date.now() - 300, Date.now() - 100)).j.exits, 1);
+  // leaves and never comes back: counted by the timer
+  for (let i = 0; i < 2; i++) await sql`insert into events (id, attempt_id, type, departed_at) values (gen_random_uuid(), ${a}, 'page_exit', now() - interval '2 minutes')`;
+  await sql`select finalize_expired()`;
+  assert.equal((await sql`select submit_kind from attempts where id = ${a}`)[0].submit_kind, "cancelled");
+});
+
+test("timed publishing waits for closing, marking and its time", async () => {
+  const c = st[8], a = (await c.ex({ action: "start", agree: true })).j.attemptId;
+  const pub = async () => { await sql`select finalize_expired()`; return !!(await sql`select published_at from exam`)[0].published_at; };
+  await sql`update exam set publish_at = now() - interval '1 minute'`; assert.equal(await pub(), false); // still open
+  await c.ex({ action: "submit", attemptId: a, q: 1, answers: [{ pos: 25, v: "text", f: false, seq: 9 }], events: [] });
+  await windowOpen(-900, -1); await sql`update exam set publish_at = now() - interval '1 minute'`; assert.equal(await pub(), false); // unmarked answer
+  await sql`update attempt_questions set score = 1 where score is null`;
+  await sql`update exam set publish_at = now() + interval '1 hour'`; assert.equal(await pub(), false); // too early
+  await sql`update exam set publish_at = now()`; assert.equal(await pub(), true);
+  await admin.ad({ action: "publish", on: false }); assert.equal(await pub(), false);
 });

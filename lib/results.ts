@@ -26,7 +26,7 @@ export async function allRows(test = false) {
     const graded = !!r.submitted_at && r.ungraded === 0;
     return {
       id: r.id as number, studentId: r.student_id as string, name: r.name as string, email: r.email as string, attemptId: r.attempt_id as string | null,
-      status: !r.attempt_id ? "Not started" : !r.submitted_at ? "Active" : r.submit_kind === "auto" ? "Auto-submitted" : "Submitted",
+      status: !r.attempt_id ? "Not started" : !r.submitted_at ? "Active" : r.submit_kind === "cancelled" ? "Cancelled" : r.submit_kind === "auto" ? "Auto-submitted" : "Submitted",
       startedAt: r.started_at ? +r.started_at : null, submittedAt: r.submitted_at ? +r.submitted_at : null, deadline: r.deadline ? +r.deadline : null,
       lastSeen: r.last_seen ? +r.last_seen : null, currentQ: r.current_q as number | null, answered: (r.answered ?? 0) as number, qcount: (r.qcount ?? 0) as number,
       mcq: r.submitted_at ? (r.mcq ?? 0) as number : null, short: graded ? (r.short ?? 0) as number : null, problem: graded ? (r.problem ?? 0) as number : null,

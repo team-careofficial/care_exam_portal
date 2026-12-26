@@ -21,6 +21,7 @@ export default async function Home() {
         <div><dt>Date</dt><dd>{f(e.opensAt, { day: "numeric", month: "long", year: "numeric" }) ?? "To be announced"}</dd></div>
         <div><dt>Open (Dhaka time)</dt><dd>{e.opensAt ? `${f(e.opensAt, t)} – ${f(e.closesAt, t)}` : "To be announced"}</dd></div>
         <div><dt>Last starting time</dt><dd>{f(e.lastStart, t) ?? "To be announced"}</dd></div>
+        {e.resultsAt && <div><dt>Results</dt><dd>{f(e.resultsAt, { day: "numeric", month: "long", ...t })}</dd></div>}
         <div><dt>Paper</dt><dd>{e.questions} questions, {e.marks} marks</dd></div>
       </dl>
       <section className="cols">
@@ -28,7 +29,7 @@ export default async function Home() {
           <li>Sign in early. All instructions appear before you start.</li>
           <li>Use a charged phone or computer and a steady connection.</li>
           <li>Keep your Unique ID ready. You choose your name, then type it.</li>
-          <li>Close other apps and turn off notifications.</li>
+          <li>Close other apps and turn on Do Not Disturb, so calls do not interrupt you.</li>
           <li>Everyone gets a different set of questions with the same topics and difficulty.</li>
           <li>Written answers can be in English or Bangla.</li>
           <li>Answers save automatically. If your connection drops, keep writing. The timer keeps running.</li>
@@ -37,7 +38,8 @@ export default async function Home() {
           <li>Work alone. Do not use AI tools, notes, websites or help from others.</li>
           <li>The portal records when you leave the examination page, for how long, and any copy or paste attempts.</li>
           <li>It does not use your camera or microphone, and cannot see your other apps.</li>
-          <li>Leaving the page does not reduce your marks automatically. A person reviews every flagged case.</li>
+          {e.cancelAt > 0 ? <li><b>Leaving the examination page {e.cancelAt} times cancels your examination.</b> Another app or tab, a phone call and a locked screen all count.</li>
+            : <li>Leaving the page does not reduce your marks automatically. A person reviews every flagged case.</li>}
         </ul></div>
       </section>
     </main>

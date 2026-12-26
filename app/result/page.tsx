@@ -19,7 +19,7 @@ export default function ResultPage() {
       {r.state === "waiting" && <p className="msg">Results are not published yet. Please check again later.</p>}
       {r.state === "absent" && <p className="msg">You did not take this examination.</p>}
       {r.state === "withheld" && <p className="msg warn">Your result is being held for review. Please contact the organizer.</p>}
-      {r.state === "disqualified" && <p className="msg bad">No result is available for this attempt. Please contact the organizer for the reason and to respond.</p>}
+      {r.state === "disqualified" && <p className="msg bad">This attempt was cancelled or disqualified, so it has no result. Please contact the organizer for the reason and to respond.</p>}
       {r.state === "ready" && <>
         <div className="panel row between"><div><p className="mute">Total</p><p className="count num">{r.total}<span className="mute" style={{ fontSize: "1.3rem" }}> / {r.max}</span></p><p className="num mute">{Math.round((r.total / r.max) * 1000) / 10}%</p></div>{r.rank && <div className="right"><p className="mute">Rank</p><p className="count num">{r.rank}</p><p className="num mute">of {r.of}</p></div>}</div>
         <div className="stack">{r.parts.map((p) => <div key={p.section}><div className="row between"><span>{SECTION[p.section]}</span><b className="num">{p.score} / {p.max}</b></div><div className="bar" style={{ height: 6, borderRadius: 9, overflow: "hidden", marginTop: 6 }}><i style={{ width: `${(p.score / p.max) * 100}%` }} /></div></div>)}</div>

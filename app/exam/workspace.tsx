@@ -6,6 +6,7 @@ import { type Ev, newId, startMonitor } from "./monitor";
 
 type S = Extract<StudentState, { phase: "active" }>;
 type A = { v: string | number | null; f: boolean; seq: number };
+const bn = (n: number) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[+d]);
 const has = (v: A["v"]) => typeof v === "number" || (typeof v === "string" && v.trim() !== "");
 
 export function Workspace({ s, onEnd, onKicked }: { s: S; onEnd: () => void; onKicked: (m: string) => void }) {
@@ -85,6 +86,10 @@ export function Workspace({ s, onEnd, onKicked }: { s: S; onEnd: () => void; onK
       onExit: () => { wantWarn = true; flush().then(() => showWarn()); },
       onBlocked: (w) => { setToast(`${w} is turned off during the examination.`); setTimeout(() => setToast(""), 2500); },
     });
+    // Keeps the screen on, so thinking on paper is not recorded as leaving the page.
+    let lock: any = null;
+    const awake = async () => { try { if (document.visibilityState === "visible") lock = await (navigator as any).wakeLock?.request("screen"); } catch {} };
+    awake(); document.addEventListener("visibilitychange", awake);
     let known = s.exits;
     const showWarn = async () => {
       if (!wantWarn || dead.current) return; wantWarn = false;
@@ -102,7 +107,7 @@ export function Workspace({ s, onEnd, onKicked }: { s: S; onEnd: () => void; onK
     }, 250);
     const online = () => flush(), off = () => { if (!offAt.current) offAt.current = { id: newId(), t: srvNow() }; setNet("offline"); };
     window.addEventListener("online", online); window.addEventListener("offline", off); flush();
-    return () => { clearInterval(beat); clearInterval(tick); clearTimeout(timer.current); stopMon.current(); window.removeEventListener("online", online); window.removeEventListener("offline", off); };
+    return () => { document.removeEventListener("visibilitychange", awake); try { lock?.release(); } catch {} clearInterval(beat); clearInterval(tick); clearTimeout(timer.current); stopMon.current(); window.removeEventListener("online", online); window.removeEventListener("offline", off); };
   }, []); // eslint-disable-line
 
   const n = s.questions.length, cur = s.questions[q - 1], a = ans[q];
@@ -146,7 +151,11 @@ export function Workspace({ s, onEnd, onKicked }: { s: S; onEnd: () => void; onK
       <p className="num"><b>{done}</b> answered, <b>{n - done}</b> not answered{flags ? <>, <b>{flags}</b> marked for review</> : null}. You have {clock(left)} left.</p>
       <p>After you submit, you cannot return to the paper.</p>
       <div className="row"><button className="btn" disabled={ending} onClick={() => setAsk(false)}>Keep working</button><button className="btn pri" disabled={ending} onClick={submitNow}>{ending ? "Submitting…" : "Submit now"}</button></div></Modal>}
-    {warn != null && !ask && <Modal title={warn >= s.flagAt ? "This attempt is flagged for review" : warn >= s.strongAt ? "You left the page again" : "You left the examination page"}>
+    {warn != null && !ask && s.cancelAt > 0 && <Modal title={warn >= s.cancelAt - 1 ? "Last warning" : "You left the examination page"}>
+      <p className="bn" lang="bn">আপনি পরীক্ষার পেজ থেকে <b>{bn(warn)} বার</b> বের হয়েছেন। {warn >= s.cancelAt - 1 ? <><b>আর একবার বের হলেই আপনার পরীক্ষা বাতিল হবে।</b></> : <>মোট <b>{bn(s.cancelAt)} বার</b> বের হলে পরীক্ষা বাতিল হবে।</>}</p>
+      <p>Page exit {warn} of {s.cancelAt}. At {s.cancelAt}, your examination is cancelled. Your timer did not stop.</p>
+      <button className="btn pri" onClick={() => { setWarn(null); try { document.documentElement.requestFullscreen?.()?.catch(() => {}); } catch {} }}>Continue the examination</button></Modal>}
+    {warn != null && !ask && !s.cancelAt && <Modal title={warn >= s.flagAt ? "This attempt is flagged for review" : warn >= s.strongAt ? "You left the page again" : "You left the examination page"}>
       <p>{warn >= s.flagAt ? `The portal has recorded ${warn} page exits. An administrator will review the record after the examination. You can continue, and your marks are not reduced automatically.`
         : warn >= s.strongAt ? `This is page exit number ${warn}. At ${s.flagAt}, your attempt is flagged for an administrator to review. Stay on this page until you submit.`
           : "The portal recorded the time you left and returned. Please stay on this page until you submit. Your timer did not stop."}</p>

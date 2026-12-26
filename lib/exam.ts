@@ -4,7 +4,7 @@ import { fail } from "./auth";
 
 export type Exam = {
   title: string; organizer: string; opens_at: Date | null; closes_at: Date | null; duration_min: number;
-  strong_at: number; flag_at: number; support: string; show_feedback: boolean; published_at: Date | null;
+  strong_at: number; flag_at: number; cancel_at: number; publish_at: Date | null; support: string; show_feedback: boolean; published_at: Date | null;
 };
 export const getExam = async (tx: Tx = sql) => (await tx<Exam[]>`select * from exam`)[0];
 
@@ -22,6 +22,7 @@ export async function publicExam() {
     title: e.title, organizer: e.organizer, support: e.support, duration: e.duration_min,
     opensAt: e.opens_at?.toISOString() ?? null, closesAt: e.closes_at?.toISOString() ?? null,
     lastStart: lastStart(e)?.toISOString() ?? null, published: !!e.published_at,
+    cancelAt: e.cancel_at, resultsAt: e.publish_at?.toISOString() ?? null,
     questions: t.n as number, marks: t.marks as number, now: Date.now(),
   };
 }
@@ -81,7 +82,7 @@ export async function loadStudent(participantId: number) {
   await sql`select finalize_expired()`;
   const [p] = await sql`select student_id, name, is_test from participants where id = ${participantId}`;
   const e = await getExam();
-  const [a] = await sql`select a.*, s.exits from attempts a join attempt_stats s on s.attempt_id = a.id where participant_id = ${participantId}`;
+  const [a] = await sql`select a.*, counted_exits(a.id) as exits from attempts a where participant_id = ${participantId}`;
   const base = { student: { id: p.student_id as string, name: p.name as string, test: p.is_test as boolean }, exam: await publicExam(), now: Date.now() };
   if (!a) return { ...base, phase: "ready" as const };
   if (a.submitted_at) return { ...base, phase: "done" as const, submittedAt: +a.submitted_at, kind: a.submit_kind as string };
@@ -90,7 +91,7 @@ export async function loadStudent(participantId: number) {
     from attempt_questions aq join questions q on q.id = aq.question_id where aq.attempt_id = ${a.id} order by aq.pos`;
   return {
     ...base, phase: "active" as const, attemptId: a.id as string, deadline: +a.deadline, exits: a.exits as number,
-    strongAt: e.strong_at, flagAt: e.flag_at,
+    strongAt: e.strong_at, flagAt: e.flag_at, cancelAt: e.cancel_at,
     // Only what the student may see. No question id, topic, difficulty, key, rubric or original option order.
     questions: qs.map((q) => ({
       pos: q.pos as number, section: q.section as string, marks: q.marks as number, prompt: q.prompt as string, code: q.code as string | null,
@@ -132,9 +133,11 @@ export async function sync(participantId: number, body: any) {
           ${!!ev.estimated}, ${int(ev.q, 1, 500)}, ${Math.max(0, Math.round((+a.deadline - dep) / 1000))})
         on conflict (id) do update set returned_at = excluded.returned_at, duration_ms = excluded.duration_ms, estimated = excluded.estimated,
           source = excluded.source,
-          type = case when excluded.type = 'refresh' and coalesce(excluded.duration_ms, 0) > 15000 then events.type else excluded.type end
+          type = case when excluded.type = 'refresh' and coalesce(excluded.duration_ms, 0) > 60000 then events.type else excluded.type end
         where events.attempt_id = ${a.id} and events.returned_at is null and excluded.returned_at is not null`;
     }
+    const [{ gone }] = await tx`select cancel_if_left(${a.id}) as gone`;
+    if (gone) return { now, submitted: true, deadline: +a.deadline, saved: [], exits: 0 };
     // Silence with no explanation from the browser is recorded by the server itself.
     if (now - +a.last_seen > 45_000 && !explained) {
       const [open] = await tx`select 1 from events where attempt_id = ${a.id} and type <> 'heartbeat_gap'
@@ -158,7 +161,7 @@ export async function sync(participantId: number, body: any) {
       saved.push({ pos, seq });
     }
     await tx`update attempts set last_seen = clock_timestamp(), current_q = ${int(body.q, 1, 500) ?? 1} where id = ${a.id}`;
-    const [s] = await tx`select exits from attempt_stats where attempt_id = ${a.id}`;
+    const [s] = await tx`select counted_exits(${a.id}) as exits`;
     return { now, submitted: false, deadline: +a.deadline, saved, exits: s.exits as number };
   });
 }

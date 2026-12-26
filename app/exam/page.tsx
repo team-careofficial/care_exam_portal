@@ -24,11 +24,16 @@ export default function ExamPage() {
       {!err && auth === "load" && <p className="mute">Loading…</p>}
       {auth === "out" && <StudentLogin note={note} onDone={() => { setNote(""); load(); }} />}
       {auth === "in" && s?.phase === "ready" && <Ready s={s} onStart={setS} onLogout={async () => { await api("/api/logout", {}); setAuth("out"); }} />}
-      {auth === "in" && s?.phase === "done" && <div className="stack">
+      {auth === "in" && s?.phase === "done" && s.kind === "cancelled" && <div className="stack">
+        <h1 style={{ fontSize: "2rem" }}>Your examination was cancelled.</h1>
+        <p className="msg bad bn" lang="bn">পরীক্ষার পেজ থেকে {bn(s.exam.cancelAt)} বার বের হওয়ায় আপনার পরীক্ষা বাতিল হয়েছে ({dhaka(s.submittedAt)})।</p>
+        <p className="bn" lang="bn">ফোন আসা বা কারেন্ট যাওয়ার মতো সত্যিকারের সমস্যা হয়ে থাকলে এখনই আপনার instructor-কে জানান। আপনার উত্তরগুলো রাখা আছে।</p>
+      </div>}
+      {auth === "in" && s?.phase === "done" && s.kind !== "cancelled" && <div className="stack">
         <h1 style={{ fontSize: "2rem" }}>{s.kind === "auto" ? "Time is up. Your answers were submitted." : "Your examination is submitted."}</h1>
         <p>Thank you, {s.student.name}. We received your paper at {dhaka(s.submittedAt)} (Dhaka time). You can close this page.</p>
         <Certificates />
-        <p className="mute">Your result appears on the results page after the examiners finish marking and publish it.</p>
+        <p className="mute">{s.exam.resultsAt ? `Results are planned for ${dhaka(s.exam.resultsAt, { day: "numeric", month: "long", hour: "numeric", minute: "2-digit" })} on the results page.` : "Your result appears on the results page after the examiners finish marking and publish it."}</p>
         <div className="row"><Link className="btn" href="/result">Results page</Link></div>
       </div>}
       <div style={{ marginTop: 48 }}><Credit /></div>
@@ -55,11 +60,12 @@ function Ready({ s, onStart, onLogout }: { s: StudentState; onStart: (s: Student
         <li><span>ভুল উত্তরে নম্বর কাটা যাবে না, তাই কোনো প্রশ্ন খালি রাখবেন না।</span></li>
         <li><span>আগে MCQ শেষ করুন (প্রায় ১৫ মিনিট), তারপর short answer (১২ মিনিট) আর problem (১৩ মিনিট)। আটকে গেলে <b>Mark</b> চেপে পরে ফিরে আসুন।</span></li>
         <li><span>লিখিত উত্তর বাংলা বা English, যেকোনোটায় দেওয়া যাবে। হিসাবের ধাপ দেখান, আংশিক নম্বর আছে।</span></li>
-        <li><span><b>পরীক্ষার পেজ ছেড়ে যাবেন না।</b> অন্য app বা tab-এ গেলে, কতবার আর কতক্ষণ গেলেন তা রেকর্ড হবে। Copy আর paste বন্ধ থাকবে।</span></li>
+        {e.cancelAt > 0 ? <li><span><b>পরীক্ষার পেজ থেকে {bn(e.cancelAt)} বার বের হলে পরীক্ষা বাতিল হয়ে যাবে।</b> অন্য app বা tab-এ যাওয়া, home চাপা, ফোন ধরা বা স্ক্রিন lock করা, সবই বের হওয়া হিসেবে ধরা হবে। Copy আর paste বন্ধ থাকবে।</span></li>
+          : <li><span><b>পরীক্ষার পেজ ছেড়ে যাবেন না।</b> অন্য app বা tab-এ গেলে, কতবার আর কতক্ষণ গেলেন তা রেকর্ড হবে। Copy আর paste বন্ধ থাকবে।</span></li>}
         <li><span>একা পরীক্ষা দিন। AI, নোট, ওয়েবসাইট বা অন্য কারও সাহায্য নেওয়া যাবে না।</span></li>
-        <li><span>শুরুর আগে ফোনে চার্জ দিন, notification বন্ধ করুন। খাতা, কলম আর calculator রাখতে পারেন।</span></li>
+        <li><span>শুরুর আগে ফোনে চার্জ দিন, notification বন্ধ করে Do Not Disturb চালু করুন, যাতে কল না আসে। খাতা, কলম আর calculator রাখতে পারেন।</span></li>
       </ol></section>
-    <label className="row bn" lang="bn" style={{ alignItems: "start", flexWrap: "nowrap", cursor: "pointer" }}><input type="checkbox" style={{ marginTop: 5 }} checked={ok} onChange={(x) => setOk(x.target.checked)} /><span>আমি সব নির্দেশনা পড়েছি। পেজ ছাড়ার রেকর্ড রাখায় আমার সম্মতি আছে, এবং আমি একা পরীক্ষা দেব।</span></label>
+    <label className="row bn" lang="bn" style={{ alignItems: "start", flexWrap: "nowrap", cursor: "pointer" }}><input type="checkbox" style={{ marginTop: 5 }} checked={ok} onChange={(x) => setOk(x.target.checked)} /><span>আমি সব নির্দেশনা পড়েছি। পেজ ছাড়ার নিয়মে আমার সম্মতি আছে, এবং আমি একা পরীক্ষা দেব।</span></label>
     {err && <p className="msg bad" role="alert">{err}</p>}
     {!can && (now < open ? (e.opensAt ? <div className="msg" style={{ textAlign: "center" }}><p className="mute">Starts in</p><p className="count"><Digits t={(h ? h + ":" : "") + clock(left % 3600_000)} /></p><p className="small mute">Keep this page open. The Start button turns on at {t(e.opensAt)}.</p></div> : <p className="msg">The date is not announced yet.</p>) : <p className="msg bad">The last starting time has passed.</p>)}
     <button className="btn pri wide" disabled={!ok || !can || busy} onClick={async () => {

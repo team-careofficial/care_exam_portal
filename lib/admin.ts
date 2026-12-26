@@ -117,6 +117,8 @@ export const actions: Record<string, H> = {
       const [a] = await tx`select a.id, a.submitted_at, p.student_id from attempts a join participants p on p.id = a.participant_id where p.id = ${id} for update of a`;
       if (!a) fail(404, "This participant has not started.");
       await tx`update attempts set deadline = (case when submitted_at is null then greatest(deadline, now()) else now() end) + make_interval(mins => ${mins}),
+        exits_forgiven = (select count(*) from events where attempt_id = ${a.id} and type = 'page_exit'),
+        review_status = case when submit_kind = 'cancelled' then 'none' else review_status end, review_note = case when submit_kind = 'cancelled' then '' else review_note end,
         submitted_at = null, submit_kind = null, last_seen = now() where id = ${a.id}`;
       await tx`update attempt_questions set score = null, graded_by = null where attempt_id = ${a.id} and graded_by = 'system'`;
       await tx`insert into audit (actor, action, detail) values (${actor}, ${a.submitted_at ? "Attempt reopened" : "Extra time given"}, ${tx.json({ student: a.student_id, minutes: mins, reason })})`;
@@ -175,12 +177,12 @@ export const actions: Record<string, H> = {
     if (opens && closes && +closes - +opens < dur * 60_000) fail(400, "The window must be at least as long as the examination.");
     if (e.published_at && (+(closes ?? 0) !== +(e.closes_at ?? 0))) fail(409, "Results are published. Unpublish them first.");
     await sql`update exam set title = ${str(b.title, 120, "Title", true)}, organizer = ${str(b.organizer, 120, "Organizer", true)}, opens_at = ${opens}, closes_at = ${closes},
-      duration_min = ${Math.round(dur)}, strong_at = ${Math.round(num(b.strong_at, 1, 100, "Stronger warning"))}, flag_at = ${Math.round(num(b.flag_at, 1, 100, "Review flag"))},
+      duration_min = ${Math.round(dur)}, strong_at = ${Math.round(num(b.strong_at, 1, 100, "Stronger warning"))}, flag_at = ${Math.round(num(b.flag_at, 1, 100, "Review flag"))}, cancel_at = ${Math.round(num(b.cancel_at ?? e.cancel_at, 0, 100, "Cancel limit"))},
       support = ${str(b.support, 300, "Support contact")}, show_feedback = ${b.show_feedback === true}`;
     await log(actor, "Settings changed", { opens, closes, duration: dur });
   },
   async publish(b, actor) {
-    if (b.on !== true) { await sql`update exam set published_at = null`; await log(actor, "Results unpublished"); return; }
+    if (b.on !== true) { await sql`update exam set published_at = null, publish_at = null`; await log(actor, "Results unpublished"); return; }
     const s = await rankingState(await allRows());
     if (!s.closed) fail(409, "The examination window has not closed yet.");
     if (s.active) fail(409, `${s.active} participant(s) are still writing.`);
